@@ -1,0 +1,9 @@
+{
+  "name": "convolution-sandbox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interaktywny splot funkcji ze wzorami i definicjami przedziałowymi.",
+  "scripts": {
+    "test": "node --test tests/math.test.cjs"
+  }
+}

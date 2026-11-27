@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Zobacz, jak pole pod iloczynem f(t)g(x-t) wyznacza splot. Wpisuj wzory lub określaj funkcje przedziałami.">
+  <title>Convolution sandbox</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="math.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<main id="convolution-sandbox">
+  <header class="page-header">
+    <div><span class="eyebrow">Splot funkcji</span><h1>Convolution sandbox</h1></div>
+    <p>Przesuwaj x. Pole pod iloczynem wyznacza wysokość punktu na wykresie splotu.</p>
+  </header>
+  <form id="functions-form">
+    <div class="function-editors">
+      <section class="function-editor" aria-labelledby="f-title">
+        <div class="editor-heading"><h2 id="f-title"><span class="swatch series-f"></span>f(t)</h2><label class="mode-label">Definicja <select data-mode="f"><option value="formula">Wzór</option><option value="intervals">Przedziały</option></select></label></div>
+        <div data-formula="f" class="expression-field"><label for="f-expression">Wzór funkcji f</label><input id="f-expression" data-expression="f" class="math-input" spellcheck="false" autocomplete="off" value="max(1-abs(t),0)"></div>
+        <div data-pieces="f" class="piece-editor" hidden><div data-rows="f"></div><button type="button" data-add="f" class="button small">Dodaj przedział</button><div class="expression-field"><label for="f-outside">Poza przedziałami</label><input id="f-outside" data-outside="f" class="math-input" value="0" spellcheck="false" autocomplete="off"></div></div>
+      </section>
+      <section class="function-editor" aria-labelledby="g-title">
+        <div class="editor-heading"><h2 id="g-title"><span class="swatch series-g"></span>g(t)</h2><label class="mode-label">Definicja <select data-mode="g"><option value="formula">Wzór</option><option value="intervals" selected>Przedziały</option></select></label></div>
+        <div data-formula="g" class="expression-field" hidden><label for="g-expression">Wzór funkcji g</label><input id="g-expression" data-expression="g" class="math-input" spellcheck="false" autocomplete="off" value="abs(t)&lt;=1 ? 1 : 0"></div>
+        <div data-pieces="g" class="piece-editor"><div data-rows="g"></div><button type="button" data-add="g" class="button small">Dodaj przedział</button><div class="expression-field"><label for="g-outside">Poza przedziałami</label><input id="g-outside" data-outside="g" class="math-input" value="0" spellcheck="false" autocomplete="off"></div></div>
+      </section>
+    </div>
+    <div class="form-actions"><button type="submit" class="button primary" id="apply-button">Zastosuj funkcje</button><label>Przykład <select id="preset"><option value="custom">Własne funkcje</option><option value="interval" selected>Trójkąt i 1 na [−1, 1]</option><option value="average">Średnia na przedziale</option><option value="bumps">Trójkąt i dwa garby</option><option value="boxes">Dwa prostokąty</option><option value="gauss">Dwie funkcje Gaussa</option></select></label><span id="dirty-hint" class="muted" hidden>Zastosuj zmiany, aby odświeżyć wykresy.</span></div>
+    <details class="settings"><summary>Zakres, składnia i przedziały</summary><div class="range-fields"><label>Początek osi t i x<input id="range-low" type="number" step="any" value="-4" required></label><label>Koniec osi t i x<input id="range-high" type="number" step="any" value="4" required></label></div><p>Zmienna: <code>t</code>. Potęga: <code>t^2</code>. Funkcje: <code>sin, cos, exp, sqrt, abs, min, max, log</code>. Stałe: <code>pi, e</code>.</p><p>Przykłady: <code>exp(-t^2)</code>, <code>2sin(t)</code>, <code>abs(t)&lt;1 ? 1 : 0</code>. W przedziałach można wpisać także wzór, np. <code>sin(t)</code>, i krańce <code>-inf</code>, <code>inf</code>. Przy nakładaniu przedziałów obowiązuje pierwszy pasujący wiersz.</p></details>
+    <div id="error" role="alert" hidden></div>
+  </form>
+  <section class="animation-controls" aria-label="Przesunięcie i animacja"><div class="slider-heading"><label for="x-slider">Przesunięcie <strong>x</strong></label><output id="x-value">−0,80</output></div><div class="playback"><button id="play" type="button" class="button primary">Odtwórz</button><input id="x-slider" type="range" min="-4" max="4" step="0.004" value="-0.8" aria-label="Przesunięcie x"></div></section>
+  <div class="plots">
+    <div class="left-plots">
+      <section class="plot-panel"><h2><span class="swatch series-f"></span>f(t)</h2><svg data-plot="f" role="img" aria-label="Nieruchoma funkcja f, zmienna t"></svg></section>
+      <section class="plot-panel"><h2><span class="swatch series-g"></span>g(x − t)</h2><svg data-plot="g" role="img" aria-label="Odbita i przesunięta funkcja g od x minus t; znacznik wskazuje x"></svg></section>
+      <section class="plot-panel"><div class="plot-heading"><h2><span class="swatch series-p"></span>f(t) · g(x − t)</h2><span>Pole ze znakiem: <output id="area-value"></output></span></div><svg data-plot="p" role="img" aria-label="Iloczyn i zacieniowane pole całki; dodatnie i ujemne pola są rozróżnione"></svg></section>
+    </div>
+    <section class="plot-panel convolution-panel"><div class="plot-heading"><h2><span class="swatch series-p"></span>(f ∗ g)(x)</h2><span>Całka: <output id="integral-value"></output></span></div><p id="integration-domain" class="muted"></p><svg data-plot="c" role="img" aria-label="Cały wykres splotu. Zaznaczony punkt ma współrzędne x i wartość całki z iloczynu po t"></svg></section>
+  </div>
+  <p class="numerical-note">Całka jest liczona numerycznie na wskazanym zakresie t. Dla funkcji o nieograniczonym nośniku dobierz zakres tak, aby pominięte części były dostatecznie małe.</p>
+  <span id="status" class="sr-only" aria-live="polite"></span>
+</main>
+</body>
+</html>
