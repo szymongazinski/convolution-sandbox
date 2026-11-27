@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {compileExpression,compileDefinition,convolve,parseBound}=require('../math.js');
+const {compileExpression,compileDefinition,convolve,convolveWhole,parseBound}=require('../math.js');
 const formula=expression=>compileDefinition({mode:'formula',expression});
 const interval=(low,high,expression='1',outside='0')=>compileDefinition({mode:'intervals',outside,intervals:[{low:String(low),high:String(high),expression,leftClosed:true,rightClosed:true}]});
 const near=(actual,expected,tolerance=1e-9)=>assert.ok(Math.abs(actual-expected)<=tolerance,`${actual} != ${expected}`);
@@ -62,4 +62,29 @@ test('walidacja błędnych wzorów i przedziałów',()=>{
   assert.throws(()=>compileExpression('globalThis.alert(1)'));
   assert.throws(()=>compileDefinition({mode:'intervals',intervals:[{low:'2',high:'1',expression:'1'}]}));
   assert.throws(()=>parseBound('t+1'));
+});
+
+test('cała oś: normalizowane jądro nie traci masy przy krawędzi wykresu',()=>{
+  const f=formula('t'),g=interval(-.5,.5,'1');
+  for(const x of [-100,-4,-3.8,0,3.8,4,100])near(convolveWhole(f,g,x).value,x,1e-8);
+  assert.ok(Math.abs(convolve(f,g,4,-4,4)-4)>1);
+});
+test('cała oś: abs(t) z wąskim jądrem Gaussa zachowuje krańce',()=>{
+  const f=formula('abs(t)'),g=formula('exp(-(t/0.2)^2)/(0.2*sqrt(pi))');
+  near(convolveWhole(f,g,0).value,.2/Math.sqrt(Math.PI),1e-7);
+  for(const x of [-4,-3.5,3.5,4])near(convolveWhole(f,g,x).value,Math.abs(x),1e-7);
+});
+test('cała oś: ogony Cauchy’ego nie są ucinane',()=>{
+  const f=formula('1'),g=formula('1/(pi*(1+t^2))');
+  for(const x of [-4,0,4])near(convolveWhole(f,g,x).value,1,1e-7);
+});
+test('cała oś: rozbieżny splot zgłasza brak stabilnej całki',()=>{
+  assert.throws(()=>convolveWhole(formula('1'),formula('1'),0),/całk|zbież|dokład|stabil|oblicze/i);
+});
+test('cała oś: załamania trójkąta są poprawnie całkowane',()=>{
+  const f=formula('max(1-abs(t),0)'),g=interval(-1,1);
+  for(const x of [-2,-1.9777777778,-1.3,-.8,0,.8,1.3,1.9777777778,2]){
+    const a=Math.abs(x),expected=a>=2?0:a<=1?1-a*a/2:(2-a)**2/2;
+    near(convolveWhole(f,g,x).value,expected,1e-8);
+  }
 });

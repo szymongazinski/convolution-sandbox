@@ -67,7 +67,7 @@
 
   function compileDefinition(definition) {
     if(!definition||!['formula','intervals'].includes(definition.mode))throw new Error('Wybierz wzór lub przedziały.');
-    if(definition.mode==='formula')return {fn:compileExpression(definition.expression),breakpoints:[],definition};
+    if(definition.mode==='formula')return {fn:compileExpression(definition.expression),breakpoints:[],support:isZero(definition.expression)?[0,0]:null,definition};
     const rows=definition.intervals||[];
     if(rows.length>50)throw new Error('Maksymalna liczba przedziałów to 50.');
     const intervals=rows.map((row,index)=>{
@@ -78,8 +78,12 @@
       }catch(error){throw new Error('Przedział '+(index+1)+': '+error.message);}
     });
     const outside=compileExpression(definition.outside||'0');
+    const active=intervals.filter((_,i)=>!isZero(rows[i].expression));
+    const support=isZero(definition.outside||'0')&&active.every(row=>Number.isFinite(row.low)&&Number.isFinite(row.high))
+      ?(active.length?[Math.min(...active.map(row=>row.low)),Math.max(...active.map(row=>row.high))]:[0,0]):null;
     return {
       definition,
+      support,
       breakpoints:[...new Set(intervals.flatMap(row=>[row.low,row.high]).filter(Number.isFinite))].sort((a,b)=>a-b),
       fn:t=>{
         for(const row of intervals){
@@ -91,6 +95,8 @@
       }
     };
   }
+
+  function isZero(expression){const text=String(expression).trim();return text!==''&&Number(text)===0;}
 
   const gaussNodes=[.1834346424956498,.525532409916329,.7966664774136267,.9602898564975363];
   const gaussWeights=[.362683783378362,.3137066458778873,.2223810344533745,.1012285362903763];
@@ -128,7 +134,62 @@
     return sum;
   }
 
-  const api={compileExpression,compileDefinition,parseBound,checkedValue,convolve};
+  function convolveWhole(f,g,x,options={}){
+    if(!Number.isFinite(x))throw new Error('Nieprawidłowe przesunięcie x.');
+    const tolerance=options.tolerance||1e-8;
+    let evaluations=0;
+    const product=t=>{
+      if(++evaluations>120000)throw new Error('Nie udało się uzyskać stabilnej całki na całej osi. Sprawdź zbieżność splotu.');
+      const fv=f.fn(t),gv=g.fn(x-t);
+      if(fv===0||gv===0)return 0;
+      const value=fv*gv;
+      if(!Number.isFinite(value))throw new Error('Nie udało się obliczyć skończonej całki na całej osi dla tych funkcji.');
+      return value;
+    };
+    const gauss=(fn,a,b)=>{
+      const center=(a+b)/2,half=(b-a)/2;let value=0,absolute=0;
+      for(let j=0;j<gaussNodes.length;j++){
+        const offset=half*gaussNodes[j],v1=fn(center-offset),v2=fn(center+offset);
+        if(!Number.isFinite(v1)||!Number.isFinite(v2))throw new Error('Całka nie jest numerycznie stabilna.');
+        value+=gaussWeights[j]*(v1+v2);absolute+=gaussWeights[j]*(Math.abs(v1)+Math.abs(v2));
+      }
+      return {value:value*half,absolute:absolute*half,error:0};
+    };
+    const add=(a,b)=>({value:a.value+b.value,absolute:a.absolute+b.absolute,error:a.error+b.error});
+    const adaptive=(fn,a,b,tol,depth=26)=>{
+      if(a===b)return {value:0,absolute:0,error:0};
+      const coarse=gauss(fn,a,b),middle=(a+b)/2;
+      const fine=add(gauss(fn,a,middle),gauss(fn,middle,b));
+      const error=Math.max(Math.abs(fine.value-coarse.value),Math.abs(fine.absolute-coarse.absolute));
+      if(error<=tol*(1+fine.absolute))return {...fine,error};
+      if(depth===0)throw new Error('Nie uzyskano wymaganej dokładności całki. Splot może być rozbieżny.');
+      return add(adaptive(fn,a,middle,tol/2,depth-1),adaptive(fn,middle,b,tol/2,depth-1));
+    };
+    const anchors=[0,x,...(f.breakpoints||[]),...(g.breakpoints||[]).map(point=>x-point)];
+    let low=f.support?f.support[0]:-Infinity,high=f.support?f.support[1]:Infinity;
+    if(g.support){low=Math.max(low,x-g.support[1]);high=Math.min(high,x-g.support[0]);}
+    if(low>=high)return {value:0,absolute:0,error:0,exactSupport:true};
+    const compact=Number.isFinite(low)&&Number.isFinite(high);
+    if(!compact){low=Math.min(...anchors)-4;high=Math.max(...anchors)+4;}
+    const cuts=[...new Set([low,high,...anchors.filter(v=>v>low&&v<high)])].sort((a,b)=>a-b);
+    let result={value:0,absolute:0,error:0};
+    for(let j=0;j<cuts.length-1;j++){
+      const a=cuts[j],b=cuts[j+1],count=Math.min(64,Math.max(1,Math.ceil(b-a)));
+      for(let i=0;i<count;i++)result=add(result,adaptive(product,a+(b-a)*i/count,a+(b-a)*(i+1)/count,tolerance/(cuts.length*count)));
+    }
+    if(!compact){
+      const limits=[0,.5,.9,.99,1];
+      for(const direction of [-1,1]){
+        const edge=direction<0?low:high;
+        const tail=u=>{const remaining=1-u;return product(edge+direction*u/remaining)/(remaining*remaining);};
+        for(let j=0;j<limits.length-1;j++)result=add(result,adaptive(tail,limits[j],limits[j+1],tolerance/16));
+      }
+    }
+    if(!Number.isFinite(result.value)||!Number.isFinite(result.absolute))throw new Error('Nie uzyskano skończonej całki.');
+    return {...result,exactSupport:compact};
+  }
+
+  const api={compileExpression,compileDefinition,parseBound,checkedValue,convolve,convolveWhole};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ConvolutionMath=api;
 })(globalThis);

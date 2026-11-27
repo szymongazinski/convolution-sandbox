@@ -30,13 +30,28 @@ Po edycji wybierz **Zastosuj funkcje**, a następnie przesuwaj suwak
 albo uruchom animację. Stan funkcji i przesunięcia jest zachowywany
 lokalnie w przeglądarce.
 
+Osobne przyciski **Przybliż / Oddal** zmieniają skalę osi `t` i osi `x`.
+W ustawieniach można też wpisać ich dokładne krańce. Powiększenie jest
+wykonywane wokół bieżącego `x`; zmienia wyłącznie widok, nigdy zakres całkowania.
+
 ## Obliczenia
 
-Całka jest liczona numerycznie na zadanym, skończonym przedziale `t`.
-Dla funkcji o nieograniczonym nośniku należy dobrać odpowiednio duży zakres.
-Przedział całkowania jest rozcinany w znanych punktach zmiany definicji
-`f(t)` i `g(x − t)`. Na częściach stosowana jest kwadratura Gaussa-Legendre'a.
-Jawnie zadane wąskie przedziały nie są pomijane między próbkami.
+Całka jest liczona numerycznie po całej osi rzeczywistej, niezależnie od
+widocznych zakresów `t` i `x`. Jeśli z definicji przedziałowej wynika
+ograniczony nośnik jednej z funkcji, obliczenia obejmują pełny nośnik
+iloczynu `f(t) g(x − t)`, także poza widocznym kadrem.
+
+W pozostałych przypadkach liczone są środkowy przedział oraz oba
+nieskończone ogony, sprowadzone podstawieniem do przedziału skończonego.
+Adaptacyjna kwadratura Gaussa-Legendre'a zwiększa dokładność tam, gdzie
+wymaga tego funkcja. Punkty zmiany definicji są uwzględniane osobno.
+Brak stabilnego wyniku zgłasza komunikat i ukrywa nieaktualne wykresy.
+Wzory muszą określać funkcje, dla których całka splotu jest zbieżna;
+metoda numeryczna nie stanowi dowodu jej zbieżności.
+
+Jeżeli istotna część pola pod iloczynem leży poza kadrem osi `t`, pojawia
+się wskazówka, by oddalić widok. Wynik całki już uwzględnia tę część.
+Zmiana zoomu nie zmienia wyniku dla tego samego `x`.
 
 Wzory są parsowane przez ograniczony parser matematyczny, bez `eval`
 i bez wykonywania kodu JavaScript wpisanego w polach.

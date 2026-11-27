@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Zobacz, jak pole pod iloczynem f(t)g(x-t) wyznacza splot. Wpisuj wzory lub określaj funkcje przedziałami.">
   <title>Convolution sandbox</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="math.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=2">
+  <script src="math.js?v=2" defer></script>
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
 <main id="convolution-sandbox">
@@ -29,10 +29,14 @@
       </section>
     </div>
     <div class="form-actions"><button type="submit" class="button primary" id="apply-button">Zastosuj funkcje</button><label>Przykład <select id="preset"><option value="custom">Własne funkcje</option><option value="interval" selected>Trójkąt i 1 na [−1, 1]</option><option value="average">Średnia na przedziale</option><option value="bumps">Trójkąt i dwa garby</option><option value="boxes">Dwa prostokąty</option><option value="gauss">Dwie funkcje Gaussa</option></select></label><span id="dirty-hint" class="muted" hidden>Zastosuj zmiany, aby odświeżyć wykresy.</span></div>
-    <details class="settings"><summary>Zakres, składnia i przedziały</summary><div class="range-fields"><label>Początek osi t i x<input id="range-low" type="number" step="any" value="-4" required></label><label>Koniec osi t i x<input id="range-high" type="number" step="any" value="4" required></label></div><p>Zmienna: <code>t</code>. Potęga: <code>t^2</code>. Funkcje: <code>sin, cos, exp, sqrt, abs, min, max, log</code>. Stałe: <code>pi, e</code>.</p><p>Przykłady: <code>exp(-t^2)</code>, <code>2sin(t)</code>, <code>abs(t)&lt;1 ? 1 : 0</code>. W przedziałach można wpisać także wzór, np. <code>sin(t)</code>, i krańce <code>-inf</code>, <code>inf</code>. Przy nakładaniu przedziałów obowiązuje pierwszy pasujący wiersz.</p></details>
+    <details class="settings"><summary>Zakres osi, składnia i przedziały</summary><div class="range-fields"><label>Początek osi x<input id="range-low" type="number" step="any" value="-4" required></label><label>Koniec osi x<input id="range-high" type="number" step="any" value="4" required></label><label>Początek osi t<input id="t-range-low" type="number" step="any" value="-8" required></label><label>Koniec osi t<input id="t-range-high" type="number" step="any" value="8" required></label></div><p>Zmienna: <code>t</code>. Potęga: <code>t^2</code>. Funkcje: <code>sin, cos, exp, sqrt, abs, min, max, log</code>. Stałe: <code>pi, e</code>.</p><p>Przykłady: <code>exp(-t^2)</code>, <code>2sin(t)</code>, <code>abs(t)&lt;1 ? 1 : 0</code>. W przedziałach można wpisać także wzór, np. <code>sin(t)</code>, i krańce <code>-inf</code>, <code>inf</code>. Przy nakładaniu przedziałów obowiązuje pierwszy pasujący wiersz.</p></details>
     <div id="error" role="alert" hidden></div>
   </form>
   <section class="animation-controls" aria-label="Przesunięcie i animacja"><div class="slider-heading"><label for="x-slider">Przesunięcie <strong>x</strong></label><output id="x-value">−0,80</output></div><div class="playback"><button id="play" type="button" class="button primary">Odtwórz</button><input id="x-slider" type="range" min="-4" max="4" step="0.004" value="-0.8" aria-label="Przesunięcie x"></div></section>
+  <div class="zoom-controls" aria-label="Skala argumentów">
+    <div class="zoom-group"><span>Oś t: <output id="t-view-range"></output></span><button type="button" class="button small" data-zoom="t" data-factor="0.5" aria-label="Przybliż oś t">Przybliż</button><button type="button" class="button small" data-zoom="t" data-factor="2" aria-label="Oddal oś t">Oddal</button></div>
+    <div class="zoom-group"><span>Oś x: <output id="x-view-range"></output></span><button type="button" class="button small" data-zoom="x" data-factor="0.5" aria-label="Przybliż oś x">Przybliż</button><button type="button" class="button small" data-zoom="x" data-factor="2" aria-label="Oddal oś x">Oddal</button></div>
+  </div>
   <div class="plots">
     <div class="left-plots">
       <section class="plot-panel"><h2><span class="swatch series-f"></span>f(t)</h2><svg data-plot="f" role="img" aria-label="Nieruchoma funkcja f, zmienna t"></svg></section>
@@ -41,7 +45,8 @@
     </div>
     <section class="plot-panel convolution-panel"><div class="plot-heading"><h2><span class="swatch series-p"></span>(f ∗ g)(x)</h2><span>Całka: <output id="integral-value"></output></span></div><p id="integration-domain" class="muted"></p><svg data-plot="c" role="img" aria-label="Cały wykres splotu. Zaznaczony punkt ma współrzędne x i wartość całki z iloczynu po t"></svg></section>
   </div>
-  <p class="numerical-note">Całka jest liczona numerycznie na wskazanym zakresie t. Dla funkcji o nieograniczonym nośniku dobierz zakres tak, aby pominięte części były dostatecznie małe.</p>
+  <p id="outside-note" class="numerical-note" hidden>Część pola znajduje się poza widokiem osi t. Użyj „Oddal”, aby ją zobaczyć; wartość całki już ją uwzględnia.</p>
+  <p class="numerical-note">Skala osi zmienia tylko widok. Całka jest liczona numerycznie na całej osi, niezależnie od powiększenia. Dla rozbieżnej lub niestabilnej numerycznie całki pojawi się komunikat zamiast wykresu.</p>
   <span id="status" class="sr-only" aria-live="polite"></span>
 </main>
 </body>
